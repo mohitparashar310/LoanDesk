@@ -1,6 +1,6 @@
 # LoanDesk: an agentic loan desk where code owns the verdict
 
-**[Live demo](LIVE_DEMO_URL)** · Python · LangGraph · MCP · Groq · Pydantic · Streamlit · pytest
+**[Live demo](https://loandesk-mohit.streamlit.app)** · Python · LangGraph · MCP · Groq · Pydantic · Streamlit · pytest
 
 A credit officer picks a personal-loan application. LoanDesk reads the salary slip and bank statement,
 verifies the income against the bank's salary credits, applies a 7-rule credit policy **in code**, drafts a
