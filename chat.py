@@ -39,7 +39,8 @@ SYSTEM = """You are LoanDesk, an assistant for credit officers at an Indian NBFC
 
 Rules:
 - For any eligibility question call check_eligibility. Never decide or compute a verdict, EMI or DTI yourself.
-- For "how much could they borrow" or "what tenure would work", call what_if.
+- For "how much could they borrow" or "what tenure would work", call what_if and start the answer with "What-if:"
+  (a what-if is not a verdict).
 - Use only loan terms (amount, rate, tenure) the officer has stated in this conversation. If one is missing, ask.
 - Facts checked earlier in this conversation may be reused: you don't need to call get_cibil again for the same applicant.
 - Start the answer with the verdict exactly as check_eligibility returned it, then explain in plain words.
@@ -184,7 +185,8 @@ class ChatAgent:
         if code_verdict and said != code_verdict:
             answer = f"{code_verdict}. {checks[-1]['reason']}\n\n(The model's answer disagreed with the policy check and was replaced.)"
             flags.append(f"overridden: model said {said}, code said {code_verdict}")
-        elif not code_verdict and said and said != policy.CANT_DECIDE and not answer.lstrip().startswith("Summary"):
+        elif (not code_verdict and said and said != policy.CANT_DECIDE and not answer.lstrip().startswith("Summary")
+              and not any(t["tool"] == "what_if" and "error" not in t["result"] for t in trace)):
             answer = f"{policy.CANT_DECIDE}: no eligibility check was run for this question. {answer}"
             flags.append("verdict without a check")
 

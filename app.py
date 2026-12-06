@@ -26,6 +26,22 @@ from pipeline import Pipeline, override
 DOCS = Path(__file__).parent / "docs"
 COLOURS = {policy.ELIGIBLE: "green", policy.NOT_ELIGIBLE: "red", policy.REFER: "orange", policy.CANT_DECIDE: "gray"}
 
+LABELS = {"cibil": "CIBIL score", "income_verified": "Income verified", "verified_income": "Verified monthly income",
+          "income_stable": "Income stable", "stability_reason": "Stability note", "existing_emis": "Existing EMIs",
+          "new_emi": "New EMI", "dti": "Debt-to-income", "late_emis": "Late EMIs (6 months)", "bureau_error": "Bureau error"}
+
+
+def show(key: str, v) -> str:
+    from memo import rupees
+    if isinstance(v, bool):
+        return "Yes" if v else "No"
+    if key == "dti":
+        return f"{v:.1%}"
+    if key in ("verified_income", "existing_emis", "new_emi"):
+        return rupees(v) + " / month"
+    return str(v)
+
+
 st.set_page_config(page_title="LoanDesk", page_icon="🏦", layout="wide")
 try:
     if "GROQ_API_KEY" in st.secrets:
@@ -123,7 +139,7 @@ else:
     with right:
         st.markdown("#### Facts used (from code)")
         f = res["facts"] or {}
-        st.dataframe([{"Fact": k.replace("_", " "), "Value": f"{v:.1%}" if k == "dti" else str(v)} for k, v in f.items()],
+        st.dataframe([{"Fact": LABELS.get(k, k.replace("_", " ")), "Value": show(k, v)} for k, v in f.items() if v is not None],
                      hide_index=True, width="stretch")
         cost = st.session_state.get("cost", {})
         st.caption(f"LLM calls: {cost.get('extraction', 0)} extraction + {cost.get('memo', 0)} memo · "
@@ -183,16 +199,17 @@ agent = chat_agent()
 import ledger_server
 checked = sorted(ledger_server.VERIFIED)
 st.caption("Documents checked so far: " + (", ".join(checked) if checked else "none yet. Run the check above first."))
+messages = st.container()                                    # messages above, the question box below them
 for role, text in st.session_state.chat_log:
-    st.chat_message(role).markdown(text)
-if q := st.chat_input("Your question"):
+    messages.chat_message(role).markdown(text)
+if q := st.container().chat_input("Your question"):
     st.session_state.chat_log.append(("user", q))
-    st.chat_message("user").markdown(q)
-    with st.spinner("Checking..."):
+    messages.chat_message("user").markdown(q)
+    with messages, st.spinner("Checking..."):
         out = agent.ask(q)
     answer = out["answer"] + (f"\n\n_⚠ {'; '.join(out['flags'])}_" if out["flags"] else "")
     st.session_state.chat_log.append(("assistant", answer))
-    st.chat_message("assistant").markdown(answer)
+    messages.chat_message("assistant").markdown(answer)
 
 with st.expander("Audit log (personal data masked)"):
     log = audit_mod.AUDIT_LOG

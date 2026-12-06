@@ -154,3 +154,10 @@ def test_on_screen_application_supplies_the_terms():
 def test_applicant_ids_are_not_numbers():
     agent = ChatAgent(Fake(AIMessage("Summary: which applicant, e.g. LD\u201101?")))
     assert agent.ask("Is he eligible?")["flags"] == []
+
+
+def test_what_if_answer_is_not_treated_as_an_unchecked_verdict():
+    agent = ChatAgent(Fake(call("what_if", 1, applicant_id="LD-09", annual_rate_pct=14.0, tenure_months=36),
+                           AIMessage("Eligible up to the amount shown for 36 months.")))
+    out = agent.ask("For LD-09 at 14% over 36 months, what's the most they could borrow?")
+    assert not out["answer"].startswith("Can't decide") and "verdict without a check" not in out["flags"]
